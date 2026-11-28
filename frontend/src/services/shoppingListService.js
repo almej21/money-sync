@@ -46,6 +46,7 @@ export const compareShoppingList = (id, filters) =>
   api(`/shopping-lists/${id}/compare`, { method: "POST", body: JSON.stringify(filters) });
 
 export const getLocalities = () => api("/catalog/localities");
+export const getWizstoreUsage = () => api("/catalog/wizstore/usage");
 export const searchWizProducts = (query, signal) => api(`/catalog/wizstore/search?q=${encodeURIComponent(query)}`, { signal });
 export const getWizOffers = (code, cities, signal) => api(`/catalog/wizstore/offers?code=${encodeURIComponent(code)}&cities=${encodeURIComponent(cities.join(','))}`, { signal });
 export const getProductStores = (code, cities, signal) => api(`/catalog/product-stores?code=${encodeURIComponent(code)}&cities=${encodeURIComponent(cities.join(','))}`, { signal });

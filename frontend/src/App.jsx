@@ -37,6 +37,7 @@ import DashboardPieChartPage from "./pages/DashboardPieChartPage";
 import LoginPage from "./pages/LoginPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import ShoppingListsPage from "./pages/ShoppingListsPage";
+import OpenSupermarketsPage from "./pages/OpenSupermarketsPage";
 
 const ltrCache = createCache({ key: "mui" });
 const rtlCache = createCache({
@@ -138,6 +139,7 @@ function ProtectedRoutes() {
             </Route>
           </Route>
           <Route path="/shopping-lists" element={<ShoppingListsPage />} />
+          <Route path="/supermarket-data" element={<OpenSupermarketsPage />} />
           <Route path="/bank" element={<BankCredentialsPage />} />
           <Route path="/budgets" element={<BudgetsPage />} />
           <Route path="/account" element={<AccountPage />} />

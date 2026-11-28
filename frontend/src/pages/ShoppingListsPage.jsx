@@ -19,6 +19,7 @@ import {
   useTheme,
 } from "@mui/material";
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import AppSnackbar from "../components/AppSnackbar";
 import AppTextField from "../components/AppTextField";
 import GenericModal from "../components/GenericModal";
@@ -30,6 +31,7 @@ import {
   createShoppingList,
   deleteShoppingList,
   getShoppingLists,
+  getWizstoreUsage,
   toggleShoppingListItem,
   updateShoppingList,
 } from "../services/shoppingListService";
@@ -55,6 +57,8 @@ export default function ShoppingListsPage() {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const [lists, setLists] = useState([]);
+  const [wizUsage, setWizUsage] = useState(null);
+  const [listsVersion, setListsVersion] = useState(0);
   const [isLoadingLists, setIsLoadingLists] = useState(true);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [newListTitle, setNewListTitle] = useState(getDefaultListTitle);
@@ -84,6 +88,7 @@ export default function ShoppingListsPage() {
     try {
       const data = await getShoppingLists();
       setLists(data.filter((list) => !list.ownerId));
+      setListsVersion((version) => version + 1);
     } catch (error) {
       setErrorMessage(error?.message || "Failed to load shopping lists");
     } finally {
@@ -93,6 +98,21 @@ export default function ShoppingListsPage() {
 
   useEffect(() => {
     load();
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const refresh = async () => {
+      try {
+        const result = await getWizstoreUsage();
+        if (active) setWizUsage(result.data || null);
+      } catch {
+        if (active) setWizUsage(null);
+      }
+    };
+    refresh();
+    const timer = setInterval(refresh, 10000);
+    return () => { active = false; clearInterval(timer); };
   }, []);
 
   useEffect(() => {
@@ -321,6 +341,7 @@ export default function ShoppingListsPage() {
     try {
       await deleteShoppingList(listId);
       setLists((prev) => prev.filter((list) => list._id !== listId));
+      setListsVersion((version) => version + 1);
       setPendingDeleteList(null);
     } catch (error) {
       setErrorMessage(error?.message || "Failed to delete list");
@@ -355,6 +376,7 @@ export default function ShoppingListsPage() {
       setLists((prev) =>
         prev.map((list) => (list._id === updated._id ? updated : list)),
       );
+      setListsVersion((version) => version + 1);
       closeEditModal();
     } catch (error) {
       setErrorMessage(error?.message || "Failed to update list");
@@ -415,7 +437,19 @@ export default function ShoppingListsPage() {
 
   return (
     <Stack spacing={2}>
-      <SelectedOffers />
+      <Button component={Link} to="/supermarket-data" variant="outlined" sx={{ alignSelf: "flex-start" }}>
+        {isRtl ? "נתוני סופרמרקטים" : "Explore supermarket data"}
+      </Button>
+      <Card><CardContent sx={{ py: 1.5, "&:last-child": { pb: 1.5 } }}>
+        <Typography variant="subtitle2">{isRtl ? "שימוש ב-WizStore" : "WizStore usage"}</Typography>
+        {wizUsage ? <Typography variant="body2">
+          {isRtl
+            ? `סלים בשעה האחרונה: ${wizUsage.hourlyRemaining} מתוך 30 נותרו · היום: כ־${wizUsage.dailyRemaining} מתוך 1,000 בקשות נותרו · סלים החודש: ${wizUsage.monthBaskets}`
+            : `Baskets in the last hour: ${wizUsage.hourlyRemaining} of 30 left · Today: about ${wizUsage.dailyRemaining} of 1,000 requests left · Baskets this month: ${wizUsage.monthBaskets}`}
+        </Typography> : <Typography variant="body2">{isRtl ? "נתוני השימוש אינם זמינים" : "Usage unavailable"}</Typography>}
+        <Typography variant="caption" color="text.secondary">{isRtl ? "הערכה לפי בקשות שנרשמו באפליקציה מאז הפעלת המעקב; שימוש חיצוני ובקשות קודמות אינם כלולים. אין מכסה חודשית מתועדת." : "Estimate based on requests recorded by this app since tracking began; earlier and external usage is not included. No monthly quota is documented."}</Typography>
+      </CardContent></Card>
+      <SelectedOffers listsVersion={listsVersion} onListDeleted={load} />
       {isLoadingLists
         ? Array.from({ length: 2 }).map((_, index) => (
             <Card key={`shopping-list-skeleton-${index}`}>

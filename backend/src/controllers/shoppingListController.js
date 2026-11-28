@@ -28,6 +28,15 @@ async function findOwned(req, res) {
   if (!list) notFound(res);
   return list;
 }
+async function findAccessible(req, res) {
+  if (!validId(req.params.id)) { invalid(res, "Invalid shopping list id"); return null; }
+  const filter = req.user.householdId
+    ? { _id: req.params.id, $or: [{ ownerId: req.user._id }, { householdId: req.user.householdId, ownerId: { $exists: false } }] }
+    : { _id: req.params.id, ownerId: req.user._id };
+  const list = await ShoppingList.findOne(filter);
+  if (!list) notFound(res);
+  return list;
+}
 function parseSelection(body, current) {
   const changed = ["selectionType", "productId", "groupId"].some((key) => Object.hasOwn(body, key));
   if (!changed && current) return { selectionType: current.selectionType, productId: current.productId, groupId: current.groupId };
@@ -83,7 +92,7 @@ export async function deleteShoppingList(req, res) {
 }
 export async function updateSelectedCities(req, res) {
   if (!allowedKeys(req.body, ["cities"]) || !Array.isArray(req.body.cities) || req.body.cities.length > 10 || new Set(req.body.cities).size !== req.body.cities.length || req.body.cities.some((id) => typeof id !== "string" || !resolveCity(id))) return invalid(res, "Invalid cities");
-  const list = await findOwned(req, res); if (!list) return;
+  const list = await findAccessible(req, res); if (!list) return;
   list.selectedCities = req.body.cities;
   await list.save(); return res.json(await populate(list));
 }
@@ -97,7 +106,7 @@ async function lookupOffer(code, cityId, chainKey, storeId) {
 }
 export async function addSelectedOffer(req, res) {
   if (!allowedKeys(req.body, ["code", "cityId", "chainKey", "storeId"])) return invalid(res, "Invalid offer fields");
-  const list = await findOwned(req, res); if (!list) return;
+  const list = await findAccessible(req, res); if (!list) return;
   if (!(list.selectedCities || []).includes(req.body.cityId)) return invalid(res, "Choose a store in a selected city");
   const offer = await lookupOffer(req.body.code, req.body.cityId, req.body.chainKey, req.body.storeId);
   if (list.items.some((item) => item.selectionType === "offer" && item.offer?.code === offer.code && item.offer?.cityId === offer.cityId && item.offer?.chainKey === offer.chainKey && item.offer?.storeId === offer.storeId)) return res.status(409).json({ message: "Offer already exists in this list" });
@@ -106,7 +115,7 @@ export async function addSelectedOffer(req, res) {
 }
 export async function refreshSelectedOffer(req, res) {
   if (!validId(req.params.itemId)) return invalid(res, "Invalid item id");
-  const list = await findOwned(req, res); if (!list) return;
+  const list = await findAccessible(req, res); if (!list) return;
   const item = list.items.id(req.params.itemId);
   if (!item || item.selectionType !== "offer" || !item.offer) return res.status(404).json({ message: "Offer not found" });
   item.offer = await lookupOffer(item.offer.code, item.offer.cityId, item.offer.chainKey, item.offer.storeId);
@@ -227,10 +236,10 @@ export async function updateShoppingItem(req, res) {
 }
 export async function deleteShoppingItem(req, res) {
   if (!validId(req.params.itemId)) return invalid(res, "Invalid item id");
-  const list = await findOwned(req, res);
+  const list = await findAccessible(req, res);
   if (!list) return;
   const item = list.items.id(req.params.itemId);
-  if (!item) return res.status(404).json({ message: "Item not found" });
+  if (!item || (!list.ownerId && item.selectionType !== "offer")) return res.status(404).json({ message: "Item not found" });
   item.deleteOne();
   await list.save();
   return res.json(await populate(list));
@@ -268,7 +277,7 @@ function normalizeLegacyItems(items, existing = []) {
     const previous = byId.get(String(item._id));
     const completed = Boolean(item.completed);
     return {
-      ...(previous ? { _id: previous._id } : {}),
+      ...(previous ? previous.toObject() : {}),
       description: String(item.description || item.text || "").trim(),
       quantity: Number(item.quantity || 1), note: String(item.note || "").trim(), completed,
       completedAt: completed ? previous?.completedAt || new Date() : null,
@@ -285,7 +294,11 @@ export async function updateLegacyShoppingList(req, res) {
   if (!list) return notFound(res);
   if (!allowedKeys(req.body, ["title", "items"]) || (Object.hasOwn(req.body, "title") && !validName(req.body.title)) || (Object.hasOwn(req.body, "items") && !Array.isArray(req.body.items))) return invalid(res, "Invalid list fields");
   if (Object.hasOwn(req.body, "title")) list.title = req.body.title.trim();
-  if (Object.hasOwn(req.body, "items")) list.items = normalizeLegacyItems(req.body.items, list.items);
+  if (Object.hasOwn(req.body, "items")) {
+    const normalized = normalizeLegacyItems(req.body.items, list.items);
+    const included = new Set(normalized.map((item) => String(item._id)));
+    list.items = [...normalized, ...list.items.filter((item) => item.selectionType === "offer" && !included.has(String(item._id)))];
+  }
   await list.save();
   return res.json(list);
 }

@@ -77,8 +77,8 @@ export default function LoginPage() {
 
     setSendingForgotEmail(true);
     try {
-      const result = await requestPasswordReset({ email });
-      setSuccess(result?.message || t("forgotPasswordEmailSent"));
+      await requestPasswordReset({ email });
+      setSuccess(t("forgotPasswordEmailSent"));
       setForgotEmail("");
     } catch (err) {
       setError(err?.message || t("forgotPasswordRequestFailed"));

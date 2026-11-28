@@ -1,3 +1,5 @@
+import { trackedOpenSupermarketsFetch } from './openSupermarketsUsage.service.js';
+
 const base = 'https://data.openisraelisupermarkets.co.il';
 const allowedChain = /חצי\s*חינם|אושר\s*עד|רמי\s*לוי|יוחננוף|סופר\s*ספיר|hazi\s*hinam|osher\s*ad|rami\s*levy|yoha?nanof|super\s*sapir/i;
 
@@ -5,7 +7,7 @@ async function request(path) {
   const token = process.env.OPEN_SUPERMARKETS_API_TOKEN;
   if (!token) { const e = new Error('Store lookup API token is not configured'); e.status = 503; throw e; }
   let response;
-  try { response = await fetch(base + path, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(8000) }); }
+  try { response = await trackedOpenSupermarketsFetch(base + path, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(8000) }); }
   catch { const e = new Error('Store lookup service is unavailable'); e.status = 502; throw e; }
   if (!response.ok) { const e = new Error(response.status === 429 ? 'Store lookup rate limit reached' : response.status === 404 ? 'Product not found in store lookup service' : 'Store lookup request failed'); e.status = response.status === 404 ? 404 : response.status === 429 ? 429 : 502; throw e; }
   try { return await response.json(); } catch { const e = new Error('Invalid store lookup response'); e.status = 502; throw e; }
