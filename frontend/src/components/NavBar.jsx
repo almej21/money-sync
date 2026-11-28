@@ -357,7 +357,9 @@ export default function NavBar() {
           <Box
             sx={{
               position: "fixed",
-              top: isScrolled ? 0 : mobileHeaderHeight,
+              top: isScrolled
+                ? "env(safe-area-inset-top, 0px)"
+                : `calc(env(safe-area-inset-top, 0px) + ${mobileHeaderHeight}px)`,
               left: 0,
               right: 0,
               zIndex: (theme) => theme.zIndex.appBar + 2,

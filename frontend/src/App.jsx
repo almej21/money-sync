@@ -184,6 +184,20 @@ function AppContent() {
               },
               body: {
                 backgroundColor: themeColors.background.default,
+                "&::before": {
+                  content: '""',
+                  position: "fixed",
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: "env(safe-area-inset-top, 0px)",
+                  backgroundColor: themeColors.primary.main,
+                  zIndex: 1103,
+                  pointerEvents: "none",
+                },
+              },
+              "#root": {
+                paddingTop: "env(safe-area-inset-top, 0px)",
               },
             },
           },
