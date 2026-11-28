@@ -301,9 +301,13 @@ export default function AccountPage() {
     setIsLogoutModalOpen(false);
   }
 
-  function confirmLogout() {
+  async function confirmLogout() {
     setIsLogoutModalOpen(false);
-    logout();
+    try {
+      await logout();
+    } catch (err) {
+      setError(err.message || "Logout failed");
+    }
   }
 
   return (
