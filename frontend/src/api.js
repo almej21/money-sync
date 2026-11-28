@@ -1,102 +1,94 @@
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:4000/api";
+const API_URL = import.meta.env.PROD
+  ? "/api"
+  : import.meta.env.VITE_API_URL || "http://localhost:4000/api";
+let accessToken = "";
+let refreshPromise = null;
 
-// const SENSITIVE_KEY_PATTERN = /password|token|authorization|otp|nationalid/i;
+export function setAccessToken(token) {
+  accessToken = token || "";
+}
 
-// function toIsoNow() {
-//   return new Date().toISOString();
-// }
+async function withSessionLock(action) {
+  if (navigator.locks)
+    return navigator.locks.request("money-sync-auth", action);
+  return action();
+}
 
-// function sanitizeForLog(value) {
-//   if (value == null) return value;
-//   if (Array.isArray(value)) return value.map((item) => sanitizeForLog(item));
-//   if (typeof value !== "object") return value;
-
-//   const output = {};
-//   for (const [key, nestedValue] of Object.entries(value)) {
-//     if (SENSITIVE_KEY_PATTERN.test(String(key))) {
-//       output[key] = "***redacted***";
-//       continue;
-//     }
-//     output[key] = sanitizeForLog(nestedValue);
-//   }
-//   return output;
-// }
-
-export async function api(path, options = {}) {
-  if (!API_URL) {
-    throw new Error("VITE_API_URL is missing");
+async function parseResponse(res) {
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const error = new Error(body.message || "Request failed");
+    error.status = res.status;
+    error.body = body;
+    throw error;
   }
+  return body;
+}
 
-  const token = localStorage.getItem("token");
-  // const method = String(options.method || "GET").toUpperCase();
-  const url = `${API_URL}${path}`;
-  // const requestStartedAtIso = toIsoNow();
-  // const startedPerf = performance.now();
+export async function refreshAccessToken() {
+  if (!refreshPromise) {
+    refreshPromise = withSessionLock(async () => {
+      const res = await fetch(`${API_URL}/auth/refresh`, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Requested-With": "money-sync",
+        },
+      });
+      const data = await parseResponse(res);
+      setAccessToken(data.token);
+      return data;
+    }).finally(() => {
+      refreshPromise = null;
+    });
+  }
+  return refreshPromise;
+}
 
-  // const requestInfo = sanitizeForLog({
-  //   method,
-  //   url,
-  //   path,
-  //   headers: {
-  //     "Content-Type": "application/json",
-  //     ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  //     ...(options.headers || {}),
-  //   },
-  //   body: options.body,
-  // });
-
-  // console.log("[API REQUEST]", {
-  //   at: requestStartedAtIso,
-  //   ...requestInfo,
-  // });
-
-  let res;
-  try {
-    res = await fetch(url, {
-      ...options,
+export async function logoutSession() {
+  return withSessionLock(async () => {
+    const res = await fetch(`${API_URL}/auth/logout`, {
+      method: "POST",
+      credentials: "include",
       headers: {
         "Content-Type": "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...(options.headers || {}),
+        "X-Requested-With": "money-sync",
       },
     });
-  } catch (error) {
-    // const requestEndedAtIso = toIsoNow();
-    // const durationMs =
-    //   Math.round((performance.now() - startedPerf) * 1000) / 1000;
-    // console.log("[API RESPONSE]", {
-    //   at: requestEndedAtIso,
-    //   method,
-    //   url,
-    //   path,
-    //   status: null,
-    //   ok: false,
-    //   durationMs,
-    //   error: error?.message || "Network request failed",
-    // });
-    throw error;
+    return parseResponse(res);
+  });
+}
+
+export async function api(path, options = {}) {
+  const isPublic =
+    path === "/auth/login" ||
+    path === "/auth/register" ||
+    path === "/auth/forgot-password" ||
+    path.startsWith("/auth/reset-password/");
+  const send = () =>
+    fetch(`${API_URL}${path}`, {
+      ...options,
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Requested-With": "money-sync",
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+        ...options.headers,
+      },
+    });
+  let res = await send();
+  if (res.status === 401 && !isPublic) {
+    try {
+      await refreshAccessToken();
+    } catch (error) {
+      if (error.status === 401) {
+        setAccessToken("");
+        window.dispatchEvent(new Event("auth:expired"));
+      }
+      throw error;
+    }
+    res = await send();
   }
-
-  // const requestEndedAtIso = toIsoNow();
-  // const durationMs =
-  //   Math.round((performance.now() - startedPerf) * 1000) / 1000;
-  // console.log("[API RESPONSE]", {
-  //   at: requestEndedAtIso,
-  //   method,
-  //   url,
-  //   path,
-  //   status: res.status,
-  //   ok: res.ok,
-  //   durationMs,
-  // });
-
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ message: "Request failed" }));
-    const error = new Error(err.message || "Request failed");
-    error.status = res.status;
-    error.body = err;
-    throw error;
-  }
-
-  return res.json();
+  return parseResponse(res);
 }

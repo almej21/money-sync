@@ -7,7 +7,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const repoRoot = path.resolve(__dirname, "..");
 const backendDir = path.join(repoRoot, "backend");
-const frontendProdEnvPath = path.join(repoRoot, "frontend", ".env.production");
+const vercelConfigPath = path.join(repoRoot, "frontend", "vercel.json");
 
 const stage = process.argv[2] || "prod";
 const extraServerlessArgs = process.argv.slice(3);
@@ -55,39 +55,25 @@ function extractInvokeBaseUrl(serverlessOutput) {
     .replace(/\/+$/, "");
 }
 
-function toFrontendApiUrl(invokeBaseUrl) {
-  return invokeBaseUrl.endsWith("/api") ? invokeBaseUrl : `${invokeBaseUrl}/api`;
-}
-
-function writeFrontendProdEnv(viteApiUrl) {
-  const nextLine = `VITE_API_URL=${viteApiUrl}`;
-  let content = "";
-
-  if (fs.existsSync(frontendProdEnvPath)) {
-    content = fs.readFileSync(frontendProdEnvPath, "utf8");
-  }
-
-  if (/^VITE_API_URL=.*$/m.test(content)) {
-    const updated = content.replace(/^VITE_API_URL=.*$/m, nextLine);
-    fs.writeFileSync(frontendProdEnvPath, updated, "utf8");
-    return;
-  }
-
-  const separator = content.length && !content.endsWith("\n") ? "\n" : "";
-  const updated = `${content}${separator}${nextLine}\n`;
-  fs.writeFileSync(frontendProdEnvPath, updated, "utf8");
+function writeVercelProxy(invokeBaseUrl) {
+  const config = JSON.parse(fs.readFileSync(vercelConfigPath, "utf8"));
+  const rewrites = config.rewrites || [];
+  const destination = `${invokeBaseUrl.replace(/\/api$/, "")}/api/:path*`;
+  const existing = rewrites.find((rewrite) => rewrite.source === "/api/:path*");
+  if (existing) existing.destination = destination;
+  else rewrites.unshift({ source: "/api/:path*", destination });
+  config.rewrites = rewrites;
+  fs.writeFileSync(vercelConfigPath, `${JSON.stringify(config, null, 2)}\n`, "utf8");
 }
 
 function main() {
   const output = runServerlessInfo();
   const invokeBaseUrl = extractInvokeBaseUrl(output);
-  const viteApiUrl = toFrontendApiUrl(invokeBaseUrl);
-  writeFrontendProdEnv(viteApiUrl);
+  writeVercelProxy(invokeBaseUrl);
 
   console.log(`[sync-frontend-api-url] stage=${stage}`);
   console.log(`[sync-frontend-api-url] invoke=${invokeBaseUrl}`);
-  console.log(`[sync-frontend-api-url] wrote ${frontendProdEnvPath}`);
-  console.log(`[sync-frontend-api-url] VITE_API_URL=${viteApiUrl}`);
+  console.log(`[sync-frontend-api-url] wrote ${vercelConfigPath}`);
 }
 
 main();

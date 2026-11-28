@@ -7,7 +7,7 @@ Shared household finance + shopping list app.
 - Frontend: React + Vite
 - Backend: Express + serverless-http + AWS Lambda
 - DB: MongoDB Atlas
-- Auth: JWT email/password
+- Auth: email/password with short-lived access tokens and rotating refresh sessions
 - Deploy:
   - Frontend -> Vercel
   - Backend -> AWS Lambda (Serverless Framework)
@@ -16,6 +16,14 @@ Shared household finance + shopping list app.
 ## Setup
 
 Node.js `22.12.0+` is required (`.nvmrc` is set to `22.17.1`).
+
+Access tokens expire after 15 minutes. Refresh sessions expire after seven days
+without a refresh and after 30 days at most. Logging out revokes the current
+session; resetting a password revokes all sessions. Existing JWTs issued before
+this change require a new login. In production, `CLIENT_URL` must list the exact
+frontend origins (comma-separated), and HTTPS is required for refresh cookies.
+Production requests use a Vercel rewrite through the frontend domain so refresh
+cookies work when browsers block third-party cookies.
 
 ```bash
 nvm use
@@ -169,6 +177,15 @@ expires. Separate Lambda instances do not share this budget: production
 deployments need a shared rate limiter to enforce the upstream quota globally.
 The native PriceIL basket API is barcode-based and does not document the local
 generic-alternative selection required here, so comparisons use product prices.
+## Access the development app from another device
+
+Start the backend with `npm run dev -w backend` and the frontend with
+`npm run dev -w frontend -- --host`. Open the network address printed by Vite
+on a device connected to the same network. Vite forwards `/api` requests to
+the backend on port 4000, so the other device only needs access to the Vite
+port. Restart the frontend after changing environment files. If an existing
+`frontend/.env.local` sets `VITE_API_URL`, remove that setting or set it to
+`/api` for local development.
 
 ## Keep Frontend Prod API URL In Sync
 
@@ -182,7 +199,7 @@ This command:
 
 - Runs `npx serverless info --stage prod` in `backend/`
 - Extracts the current API Gateway invoke URL
-- Writes `VITE_API_URL=<invoke-url>/api` into `frontend/.env.production`
+- Updates the API rewrite in `frontend/vercel.json`; redeploy the frontend to apply it.
 
 ### Optional profile / extra Serverless args
 

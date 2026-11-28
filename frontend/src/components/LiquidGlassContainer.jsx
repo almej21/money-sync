@@ -57,7 +57,7 @@ export default function LiquidGlassContainer({
         blur: 0.3,
         saturation: .3,
         tint: "255, 255, 255",
-        tintOpacity: 0.05,
+        tintOpacity: 0.02,
         refractionStrength: 15,
         bezelWidth: 10,
         thickness: 2,

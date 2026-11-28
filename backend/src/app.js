@@ -23,16 +23,15 @@ const allowedOrigins = (process.env.CLIENT_URL ?? "")
   .filter(Boolean);
 
 const corsOptions = {
+  credentials: true,
   origin(origin, callback) {
     const normalizedOrigin = normalizeOrigin(origin);
 
     // Allow non-browser tools (curl/Postman) and same-origin requests.
     if (!origin) return callback(null, true);
 
-    // When no allow-list is configured, keep permissive behavior.
-    if (!allowedOrigins.length) return callback(null, true);
-
-    if (allowedOrigins.includes("*")) return callback(null, true);
+    // Credentialed requests must not be exposed to arbitrary production origins.
+    if (!allowedOrigins.length && !process.env.AWS_LAMBDA_FUNCTION_NAME && process.env.NODE_ENV !== "production") return callback(null, true);
     if (allowedOrigins.includes(normalizedOrigin)) return callback(null, true);
     return callback(new Error("Origin not allowed by CORS"));
   },

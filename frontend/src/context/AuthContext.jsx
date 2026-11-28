@@ -6,6 +6,7 @@ import {
   updateUserPreferences,
 } from "../services/authService";
 import { clearExpenseCache } from "../services/expenseCache";
+import { logoutSession, refreshAccessToken, setAccessToken } from "../api";
 
 const AuthContext = createContext(null);
 
@@ -17,17 +18,11 @@ export function AuthProvider({ children }) {
     let cancelled = false;
 
     async function hydrateAuth() {
-      const token = localStorage.getItem("token");
-      if (!token) {
-        if (!cancelled) setAuthLoading(false);
-        return;
-      }
-
+      localStorage.removeItem("token");
       try {
-        const data = await getCurrentUser();
+        const data = await refreshAccessToken();
         if (!cancelled) setUser(data.user);
       } catch {
-        localStorage.removeItem("token");
         if (!cancelled) setUser(null);
       } finally {
         if (!cancelled) setAuthLoading(false);
@@ -41,6 +36,12 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
+  useEffect(() => {
+    const handleExpired = () => { setUser(null); clearExpenseCache().catch(() => {}); };
+    window.addEventListener("auth:expired", handleExpired);
+    return () => window.removeEventListener("auth:expired", handleExpired);
+  }, []);
+
   const login = async (email, password, name) => {
     const hasAccount = !!name;
 
@@ -52,7 +53,7 @@ export function AuthProvider({ children }) {
           householdName: "Home",
         })
       : await loginUser({ email, password });
-    localStorage.setItem("token", data.token);
+    setAccessToken(data.token);
     clearExpenseCache().catch(() => {});
     setUser(data.user);
   };
@@ -63,7 +64,9 @@ export function AuthProvider({ children }) {
     return data.user;
   };
 
-  const logout = () => {
+  const logout = async () => {
+    await logoutSession();
+    setAccessToken("");
     localStorage.removeItem("token");
     clearExpenseCache().catch(() => {});
     setUser(null);

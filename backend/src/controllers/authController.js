@@ -7,6 +7,8 @@ import { buildExpenseVisibilityFilter } from "../services/expenseVisibility.js";
 import { markHouseholdActive } from "../services/householdActivity.js";
 import { sendPasswordResetEmail } from "../services/emailService.js";
 import { signToken } from "../utils/jwt.js";
+import AuthSession from "../models/AuthSession.js";
+import { createSession, rotateSession, revokeSession, clearRefreshCookie } from "../services/authSessions.js";
 
 const DEFAULT_RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
 const MIN_PASSWORD_LENGTH = 8;
@@ -116,7 +118,8 @@ export async function register(req, res) {
   household.members.push(user._id);
   await household.save();
 
-  const token = signToken(user);
+  const session = await createSession(user, res);
+  const token = signToken(user, session);
   await markHouseholdActive(user.householdId);
   res.status(201).json({
     token,
@@ -137,7 +140,8 @@ export async function login(req, res) {
   const ok = await bcrypt.compare(password, user.passwordHash);
   if (!ok) return res.status(401).json({ message: "Invalid credentials" });
 
-  const token = signToken(user);
+  const session = await createSession(user, res);
+  const token = signToken(user, session);
   await markHouseholdActive(user.householdId);
   res.json({
     token,
@@ -214,6 +218,7 @@ export async function resetPassword(req, res) {
   user.passwordResetTokenHash = "";
   user.passwordResetTokenExpiresAt = null;
   await user.save();
+  await AuthSession.deleteMany({ userId: user._id });
 
   return res.json({ message: "Password has been reset successfully" });
 }
@@ -223,6 +228,26 @@ export async function me(req, res) {
   res.json({
     user: serializeUser(req.user),
   });
+}
+
+export async function refresh(req, res) {
+  const session = await rotateSession(req, res);
+  if (!session) {
+    return res.status(401).json({ message: "Session expired" });
+  }
+  const user = await User.findById(session.userId);
+  if (!user) {
+    await AuthSession.deleteOne({ _id: session._id });
+    clearRefreshCookie(res);
+    return res.status(401).json({ message: "Session expired" });
+  }
+  return res.json({ token: signToken(user, session), user: serializeUser(user) });
+}
+
+export async function logout(req, res) {
+  await revokeSession(req);
+  clearRefreshCookie(res);
+  return res.json({ message: "Logged out" });
 }
 
 export async function updatePreferences(req, res) {
