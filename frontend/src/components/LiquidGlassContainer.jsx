@@ -54,8 +54,8 @@ export default function LiquidGlassContainer({
         // Chromium uses Quick Liquid's full SVG-backed refraction path.
         material: "clear",
         borderRadius,
-        blur: 0.2,
-        saturation: .5,
+        blur: 1,
+        saturation: 0.3,
         tint: "255, 255, 255",
         tintOpacity: 0.02,
         refractionStrength: 15,
@@ -100,6 +100,21 @@ export default function LiquidGlassContainer({
       >
         {children}
       </Box>
+      <Box
+        aria-hidden="true"
+        className="nav-barr"
+        sx={{
+          position: "absolute",
+          inset: 0,
+          zIndex: 3,
+          pointerEvents: "none",
+          borderRadius: "inherit",
+          boxShadow: `
+            inset 0 1px 1px rgb(255, 255, 255),
+            inset 0 -1px 1px rgb(255, 255, 255)
+          `,
+        }}
+      />
     </LiquidGlass>
   );
 }
