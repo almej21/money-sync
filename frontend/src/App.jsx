@@ -191,7 +191,7 @@ function AppContent() {
                   left: 0,
                   right: 0,
                   height: "env(safe-area-inset-top, 0px)",
-                  backgroundColor: themeColors.primary.main,
+                  backgroundColor: "#000000",
                   zIndex: 1103,
                   pointerEvents: "none",
                 },
