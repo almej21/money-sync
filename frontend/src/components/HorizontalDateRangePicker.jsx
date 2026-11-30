@@ -22,9 +22,9 @@ function makeOptions(date, locale, customRangeLabel, allTimeLabel) {
     year: "2-digit",
   });
   return [
-    { value: FIRST_VALUE, label: formatter.format(date) },
-    { value: "custom_range", label: customRangeLabel },
     { value: "all_time", label: allTimeLabel },
+    { value: "custom_range", label: customRangeLabel },
+    { value: FIRST_VALUE, label: formatter.format(date) },
     ...Array.from({ length: 6 }, (_, index) => {
       const month = new Date(
         date.getFullYear(),
@@ -459,14 +459,15 @@ export default function HorizontalDateRangePicker({
             }
           }}
           sx={{
+            position: "relative",
+            zIndex: 3,
             overflowX: disabled ? "hidden" : "auto",
             "& .horizontal-date-range-picker__option": {
               color: "text.secondary",
-              bgcolor: "background.paper",
+              bgcolor: "transparent",
               fontWeight: 700,
               "&[aria-pressed='true']": {
                 color: "primary.main",
-                bgcolor: "transparent",
               },
               "&:focus-visible": {
                 outline: (theme) => `2px solid ${theme.palette.primary.main}`,
