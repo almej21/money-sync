@@ -42,8 +42,8 @@ export default function LiquidGlassContainer({
         tintOpacity: 0.1,
         refractionStrength: 0,
         refractionMode: "css",
-        edgeHighlight: 0.8,
-        specularStrength: 0.3,
+        edgeHighlight: 0,
+        specularStrength: 0,
         dynamicLighting: false,
         chromaticAberration: 0,
         elevation: 1,
@@ -62,10 +62,10 @@ export default function LiquidGlassContainer({
         bezelWidth: 10,
         thickness: 2,
         ior: 1.5,
-        edgeHighlight: 0.95,
-        specularStrength: 0.42,
+        edgeHighlight: 10,
+        specularStrength: 0,
         fresnelPower: 2,
-        dynamicLighting: true,
+        dynamicLighting: false,
         chromaticAberration: 0.5,
         elevation: 0.5,
         quality: "high",
@@ -83,6 +83,17 @@ export default function LiquidGlassContainer({
           overflow: "hidden",
           border: "none !important",
           borderRadius: "16px",
+          "&::after": {
+            content: '""',
+            position: "absolute",
+            inset: 0,
+            zIndex: 20,
+            pointerEvents: "none",
+            borderRadius: "inherit",
+            boxSizing: "border-box",
+            border: "1px solid rgba(255, 255, 255, 0.65)",
+            boxShadow: "inset 0 0 4px rgba(255, 255, 255, 0.3)",
+          },
         },
         cardSx,
         sx,
@@ -100,21 +111,6 @@ export default function LiquidGlassContainer({
       >
         {children}
       </Box>
-      <Box
-        aria-hidden="true"
-        className="nav-barr"
-        sx={{
-          position: "absolute",
-          inset: 0,
-          zIndex: 3,
-          pointerEvents: "none",
-          borderRadius: "inherit",
-          boxShadow: `
-            inset 0 1px 1px rgb(255, 255, 255),
-            inset 0 -1px 1px rgb(255, 255, 255)
-          `,
-        }}
-      />
     </LiquidGlass>
   );
 }

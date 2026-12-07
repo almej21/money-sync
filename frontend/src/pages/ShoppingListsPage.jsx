@@ -74,8 +74,6 @@ export default function ShoppingListsPage() {
   const [isSavingNote, setIsSavingNote] = useState(false);
   const [expandedLists, setExpandedLists] = useState({});
   const listsRef = useRef([]);
-  const createModalBottomRef = useRef(null);
-  const editModalBottomRef = useRef(null);
   const compactInputHeight = "calc(var(--app-outlined-input-min-height) * 0.8)";
 
   async function load() {
@@ -139,13 +137,7 @@ export default function ShoppingListsPage() {
   }
 
   function addItemRow() {
-    setNewListItems((prev) => [...prev, { description: "", quantity: 1 }]);
-    requestAnimationFrame(() => {
-      createModalBottomRef.current?.scrollIntoView({
-        behavior: "smooth",
-        block: "end",
-      });
-    });
+    setNewListItems((prev) => [{ description: "", quantity: 1 }, ...prev]);
   }
 
   function removeItemRow(index) {
@@ -216,15 +208,9 @@ export default function ShoppingListsPage() {
 
   function addEditItemRow() {
     setEditingItems((prev) => [
-      ...prev,
       { description: "", quantity: 1, completed: false },
+      ...prev,
     ]);
-    requestAnimationFrame(() => {
-      editModalBottomRef.current?.scrollIntoView({
-        behavior: "smooth",
-        block: "end",
-      });
-    });
   }
 
   const hasEditingChanges =
@@ -535,9 +521,36 @@ export default function ShoppingListsPage() {
         open={isCreateModalOpen}
         onClose={closeCreateModal}
         headerText={t("createShoppingList")}
+        topHalf
       >
         <Box component="form" onSubmit={createList}>
           <Stack spacing={1.5}>
+            <Stack
+              direction="row"
+              useFlexGap
+              spacing={1}
+              sx={{
+                gap: 1,
+                pb: 1,
+              }}
+            >
+              <Button
+                type="button"
+                variant="outlined"
+                onClick={closeCreateModal}
+                fullWidth
+              >
+                {t("cancel")}
+              </Button>
+              <Button type="submit" variant="contained" fullWidth>
+                {t("create")}
+              </Button>
+            </Stack>
+            <Box sx={{ display: "flex", justifyContent: "center", mt: 1 }}>
+              <Button type="button" onClick={addItemRow}>
+                {t("newItemButton")}
+              </Button>
+            </Box>
             <AppTextField
               value={newListTitle}
               onChange={(e) => setNewListTitle(e.target.value)}
@@ -666,36 +679,8 @@ export default function ShoppingListsPage() {
                 );
               })}
             </Stack>
-            <Box sx={{ display: "flex", justifyContent: "center", mt: 1 }}>
-              <Button type="button" onClick={addItemRow}>
-                {t("newItemButton")}
-              </Button>
-            </Box>
-            <Box ref={createModalBottomRef} />
-            <Stack
-              direction="row"
-              useFlexGap
-              spacing={1}
-              sx={{
-                gap: 1,
-                mt: 1,
-                pt: 1,
-                borderTop: "1px solid",
-                borderColor: "divider",
-              }}
-            >
-              <Button
-                type="button"
-                variant="outlined"
-                onClick={closeCreateModal}
-                fullWidth
-              >
-                {t("cancel")}
-              </Button>
-              <Button type="submit" variant="contained" fullWidth>
-                {t("create")}
-              </Button>
-            </Stack>
+
+
           </Stack>
         </Box>
       </GenericModal>
@@ -703,17 +688,60 @@ export default function ShoppingListsPage() {
       <GenericModal
         open={isEditModalOpen}
         onClose={closeEditModal}
-        headerText={t("editListTitle")}
+        headerContent={
+          <AppTextField
+            value={editingListTitle}
+            onChange={(e) => setEditingListTitle(e.target.value)}
+            label={t("title")}
+            inputHeight={compactInputHeight}
+            inputProps={{ form: "edit-shopping-list-form" }}
+            fullWidth
+          />
+        }
+        topHalf
+        equalEdgeSpacing
       >
-        <Box component="form" onSubmit={saveEditedList}>
+        <Box component="form" id="edit-shopping-list-form" onSubmit={saveEditedList}>
           <Stack spacing={1.5}>
-            <AppTextField
-              value={editingListTitle}
-              onChange={(e) => setEditingListTitle(e.target.value)}
-              label={t("title")}
-              inputHeight={compactInputHeight}
-              fullWidth
-            />
+            <Stack
+              direction="row"
+              useFlexGap
+              spacing={1}
+              sx={{
+                gap: 1,
+                pb: 1,
+              }}
+            >
+              <Button
+                type="button"
+                variant="outlined"
+                onClick={closeEditModal}
+                disabled={isSavingEdit || !hasEditingChanges}
+                fullWidth
+              >
+                {t("cancel")}
+              </Button>
+              <Button
+                type="submit"
+                variant="contained"
+                disabled={isSavingEdit}
+                fullWidth
+              >
+                {isSavingEdit ? (
+                  <Stack direction="row" spacing={1} alignItems="center">
+                    <CircularProgress size={16} color="inherit" />
+                    <span>{t("loading")}</span>
+                  </Stack>
+                ) : (
+                  t("save")
+                )}
+              </Button>
+            </Stack>
+            <Box sx={{ display: "flex", justifyContent: "center", mt: 1 }}>
+              <Button type="button" onClick={addEditItemRow}>
+                {t("newItemButton")}
+              </Button>
+            </Box>
             <Stack useFlexGap sx={{ rowGap: 1 }}>
               {editingItems.map((item, index) => {
                 return (
@@ -836,38 +864,8 @@ export default function ShoppingListsPage() {
                 );
               })}
             </Stack>
-            <Box sx={{ display: "flex", justifyContent: "center", mt: 1 }}>
-              <Button type="button" onClick={addEditItemRow}>
-                {t("newItemButton")}
-              </Button>
-            </Box>
-            <Box ref={editModalBottomRef} />
-            <Stack direction="row" useFlexGap spacing={1} sx={{ gap: 1 }}>
-              <Button
-                type="button"
-                variant="outlined"
-                onClick={closeEditModal}
-                disabled={isSavingEdit || !hasEditingChanges}
-                fullWidth
-              >
-                {t("cancel")}
-              </Button>
-              <Button
-                type="submit"
-                variant="contained"
-                disabled={isSavingEdit}
-                fullWidth
-              >
-                {isSavingEdit ? (
-                  <Stack direction="row" spacing={1} alignItems="center">
-                    <CircularProgress size={16} color="inherit" />
-                    <span>{t("loading")}</span>
-                  </Stack>
-                ) : (
-                  t("save")
-                )}
-              </Button>
-            </Stack>
+
+
           </Stack>
         </Box>
       </GenericModal>

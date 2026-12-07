@@ -12,10 +12,13 @@ export default function GenericModal({
   open,
   onClose,
   headerText = "",
+  headerContent = null,
   headerIcon = null,
   children,
   width = 560,
   showCloseButton = true,
+  topHalf = false,
+  equalEdgeSpacing = false,
 }) {
   return (
     <Modal
@@ -35,11 +38,24 @@ export default function GenericModal({
         <Box
           sx={{
             position: "absolute",
-            top: "50%",
+            top: equalEdgeSpacing ? 16 : topHalf ? "25%" : "50%",
             left: "50%",
-            transform: "translate(-50%, -50%)",
-            width: { xs: "92vw", sm: width },
-            maxHeight: "85vh",
+            transform: equalEdgeSpacing ? "translateX(-50%)" : "translate(-50%, -50%)",
+            width: equalEdgeSpacing ? "calc(100% - 32px)" : { xs: "92vw", sm: width },
+            maxHeight: equalEdgeSpacing ? "calc(50vh - 16px)" : topHalf ? "50vh" : "85vh",
+            boxSizing: "border-box",
+            overflow: "hidden",
+            bgcolor: "background.paper",
+            border: "1px solid",
+            borderColor: "divider",
+            borderRadius: 1,
+            boxShadow: 24,
+          }}
+        >
+          <Box
+            sx={{
+            maxHeight: equalEdgeSpacing ? "calc(50vh - 18px)" : topHalf ? "calc(50vh - 2px)" : "calc(85vh - 2px)",
+            boxSizing: "border-box",
             overflowY: "auto",
             scrollbarWidth: "thin",
             scrollbarColor: (muiTheme) =>
@@ -60,11 +76,6 @@ export default function GenericModal({
             "&::-webkit-scrollbar-thumb:hover": {
               backgroundColor: "primary.dark",
             },
-            bgcolor: "background.paper",
-            border: "1px solid",
-            borderColor: "divider",
-            borderRadius: 1,
-            boxShadow: 24,
             pt: 1,
             pb: 2,
             px: 2,
@@ -76,9 +87,9 @@ export default function GenericModal({
             justifyContent="space-between"
             sx={{ mb: 1.5 }}
           >
-            <Stack direction="row" alignItems="center" spacing={1}>
+            <Stack direction="row" alignItems="center" spacing={1} sx={{ flex: 1, minWidth: 0 }}>
               {headerIcon}
-              <Typography variant="subtitle1">{headerText}</Typography>
+              {headerContent || <Typography variant="subtitle1">{headerText}</Typography>}
             </Stack>
             {showCloseButton && (
               <IconButton aria-label="Close modal" onClick={onClose} size="small">
@@ -87,6 +98,7 @@ export default function GenericModal({
             )}
           </Stack>
           <Box>{children}</Box>
+          </Box>
         </Box>
       </Fade>
     </Modal>
