@@ -1,4 +1,4 @@
-const MIN_NODE_VERSION = "22.12.0";
+const MIN_NODE_VERSION = "22.22.2";
 
 function parseSemver(value) {
   const raw = String(value || "").trim();

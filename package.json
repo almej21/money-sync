@@ -13,6 +13,6 @@
     "sync:frontend:api-url:dev": "node scripts/sync-frontend-api-url.mjs dev"
   },
   "engines": {
-    "node": ">=22.12.0 <23"
+    "node": ">=22.22.2 <23"
   }
 }

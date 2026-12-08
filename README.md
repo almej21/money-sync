@@ -15,7 +15,7 @@ Shared household finance + shopping list app.
 
 ## Setup
 
-Node.js `22.12.0+` is required (`.nvmrc` is set to `22.17.1`).
+Node.js `22.22.2+` is required (`.nvmrc` is set to `22.22.2`).
 
 Access tokens expire after 15 minutes. Refresh sessions expire after seven days
 without a refresh and after 30 days at most. Logging out revokes the current
