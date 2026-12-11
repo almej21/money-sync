@@ -1,3 +1,4 @@
+import { keyframes } from "@emotion/react";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import EditSquareIcon from "@mui/icons-material/EditSquare";
@@ -12,20 +13,29 @@ import {
   Checkbox,
   Collapse,
   Divider,
+  Fade,
   IconButton,
   List,
   ListItem,
   ListItemText,
   Stack,
   Typography,
+  useMediaQuery,
 } from "@mui/material";
+import { useRef } from "react";
 import AppTextField from "./AppTextField";
+
+const blurIn = keyframes`from { filter: blur(6px); } to { filter: blur(0); }`;
+const blurOut = keyframes`from { filter: blur(0); } to { filter: blur(6px); }`;
 
 export default function ShoppingListCard({
   list,
   isExpanded,
   onToggleExpanded,
   onEdit,
+  isEditing,
+  editDisabled,
+  editor,
   onDelete,
   onToggleItem,
   expandedNoteEditorKey,
@@ -40,6 +50,10 @@ export default function ShoppingListCard({
   direction,
   t,
 }) {
+  const prefersReducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const lastEditor = useRef(null);
+  if (editor) lastEditor.current = editor;
+  const transitionDuration = prefersReducedMotion ? 0 : 600;
   const listItems = Array.isArray(list.items) ? list.items : [];
   const allItemsCompleted =
     listItems.length > 0 && listItems.every((item) => Boolean(item?.completed));
@@ -54,6 +68,9 @@ export default function ShoppingListCard({
           "&:last-child": { pb: isExpanded ? 1.5 : 1.25 },
         }}
       >
+        <Box sx={{ display: "grid" }}>
+        <Fade in={!isEditing} timeout={transitionDuration} unmountOnExit>
+        <Box sx={{ gridArea: "1 / 1", animation: `${isEditing ? blurOut : blurIn} ${transitionDuration}ms ease both` }}>
         <Box
           sx={{
             display: "grid",
@@ -122,6 +139,8 @@ export default function ShoppingListCard({
               variant="outlined"
               size="small"
               onClick={onEdit}
+              disabled={editDisabled}
+              aria-label={t("edit")}
               sx={{
                 minWidth: 0,
                 width: 32,
@@ -233,6 +252,16 @@ export default function ShoppingListCard({
                           size="small"
                           inputHeight={compactInputHeight}
                           label={t("note")}
+                          sx={{
+                            "& .MuiInputLabel-root.MuiInputLabel-outlined": {
+                              top: 0,
+                              transition: "color 200ms cubic-bezier(0, 0, 0.2, 1), transform 200ms cubic-bezier(0, 0, 0.2, 1), top 200ms cubic-bezier(0, 0, 0.2, 1), max-width 200ms cubic-bezier(0, 0, 0.2, 1)",
+                            },
+                            "& .MuiInputLabel-root.MuiInputLabel-outlined:not(.MuiInputLabel-shrink)": {
+                              top: `calc(${compactInputHeight} / 2)`,
+                              transform: "translate(14px, -50%) scale(1) !important",
+                            },
+                          }}
                           value={getDraftNoteValue(list._id, item)}
                           onChange={(event) =>
                             onNoteDraftChange(
@@ -269,7 +298,16 @@ export default function ShoppingListCard({
             })}
           </List>
         </Collapse>
+        </Box>
+        </Fade>
+        <Fade in={isEditing} timeout={transitionDuration} unmountOnExit>
+          <Box sx={{ gridArea: "1 / 1", animation: `${isEditing ? blurIn : blurOut} ${transitionDuration}ms ease both` }}>
+            {editor || lastEditor.current}
+          </Box>
+        </Fade>
+        </Box>
       </CardContent>
     </Card>
   );
 }
+

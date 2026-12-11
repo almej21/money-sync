@@ -1,3 +1,7 @@
+import { keyframes } from "@emotion/react";
+import AddIcon from "@mui/icons-material/Add";
+import CloseIcon from "@mui/icons-material/Close";
+import SaveOutlinedIcon from "@mui/icons-material/SaveOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import KeyboardArrowUpIcon from "@mui/icons-material/KeyboardArrowUp";
@@ -33,6 +37,11 @@ import {
   updateShoppingList,
 } from "../services/shoppingListService";
 
+const newItemGlow = keyframes`
+  0%, 100% { box-shadow: 0 0 0 0 transparent; }
+  20%, 55% { box-shadow: 0 0 0 3px rgba(25, 118, 210, 0.45), 0 0 16px rgba(25, 118, 210, 0.4); }
+`;
+
 function getDefaultListTitle() {
   const now = new Date();
   const hours = String(now.getHours()).padStart(2, "0");
@@ -63,7 +72,6 @@ export default function ShoppingListsPage() {
   const [errorMessage, setErrorMessage] = useState("");
   const [pendingDeleteList, setPendingDeleteList] = useState(null);
   const [isDeletingList, setIsDeletingList] = useState(false);
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editingListId, setEditingListId] = useState("");
   const [editingListTitle, setEditingListTitle] = useState("");
   const [editingItems, setEditingItems] = useState([]);
@@ -74,6 +82,7 @@ export default function ShoppingListsPage() {
   const [isSavingNote, setIsSavingNote] = useState(false);
   const [expandedLists, setExpandedLists] = useState({});
   const listsRef = useRef([]);
+  const nextItemRowId = useRef(0);
   const compactInputHeight = "calc(var(--app-outlined-input-min-height) * 0.8)";
 
   async function load() {
@@ -137,7 +146,11 @@ export default function ShoppingListsPage() {
   }
 
   function addItemRow() {
-    setNewListItems((prev) => [{ description: "", quantity: 1 }, ...prev]);
+    const rowKey = `new-${++nextItemRowId.current}`;
+    setNewListItems((prev) => [
+      { description: "", quantity: 1, rowKey, isNew: true },
+      ...prev,
+    ]);
   }
 
   function removeItemRow(index) {
@@ -147,7 +160,7 @@ export default function ShoppingListsPage() {
     });
   }
 
-  function openEditModal(list) {
+  function startEditingList(list) {
     if (!list?._id) return;
     const items =
       Array.isArray(list.items) && list.items.length
@@ -164,12 +177,11 @@ export default function ShoppingListsPage() {
     setEditingListTitle(title);
     setEditingItems(items);
     setInitialEditingValues({ title, items });
-    setIsEditModalOpen(true);
+    setExpandedNoteEditorKey("");
   }
 
-  function closeEditModal() {
+  function cancelEditingList() {
     if (isSavingEdit) return;
-    setIsEditModalOpen(false);
     setEditingListId("");
     setEditingListTitle("");
     setEditingItems([]);
@@ -207,8 +219,9 @@ export default function ShoppingListsPage() {
   }
 
   function addEditItemRow() {
+    const rowKey = `new-${++nextItemRowId.current}`;
     setEditingItems((prev) => [
-      { description: "", quantity: 1, completed: false },
+      { description: "", quantity: 1, completed: false, rowKey, isNew: true },
       ...prev,
     ]);
   }
@@ -340,7 +353,10 @@ export default function ShoppingListsPage() {
       setLists((prev) =>
         prev.map((list) => (list._id === updated._id ? updated : list)),
       );
-      closeEditModal();
+      setEditingListId("");
+      setEditingListTitle("");
+      setEditingItems([]);
+      setInitialEditingValues(null);
     } catch (error) {
       setErrorMessage(error?.message || "Failed to update list");
     } finally {
@@ -469,7 +485,198 @@ export default function ShoppingListsPage() {
               list={list}
               isExpanded={isListExpanded(list._id)}
               onToggleExpanded={() => toggleListExpanded(list._id)}
-              onEdit={() => openEditModal(list)}
+              onEdit={() => startEditingList(list)}
+              isEditing={editingListId === String(list._id)}
+              editDisabled={Boolean(editingListId) || isSavingNote}
+              editor={editingListId === String(list._id) ? (
+        <Box component="form" onSubmit={saveEditedList}>
+          <Stack spacing={1.5}>
+            <AppTextField
+              value={editingListTitle}
+              onChange={(e) => setEditingListTitle(e.target.value)}
+              label={t("title")}
+              inputHeight={compactInputHeight}
+              disabled={isSavingEdit}
+              fullWidth
+            />
+            <Stack
+              direction="row"
+              useFlexGap
+              spacing={1}
+              sx={{
+                gap: 1,
+                pb: 1,
+              }}
+            >
+              <Button
+                type="button"
+                variant="outlined"
+                onClick={cancelEditingList}
+                startIcon={<CloseIcon />}
+                disabled={isSavingEdit}
+                fullWidth
+              >
+                {t("cancel")}
+              </Button>
+              <Button
+                type="submit"
+                variant="contained"
+                disabled={isSavingEdit || !hasEditingChanges}
+                startIcon={isSavingEdit ? undefined : <SaveOutlinedIcon />}
+                fullWidth
+              >
+                {isSavingEdit ? (
+                  <Stack direction="row" spacing={1} alignItems="center">
+                    <CircularProgress size={16} color="inherit" />
+                    <span>{t("loading")}</span>
+                  </Stack>
+                ) : (
+                  t("save")
+                )}
+              </Button>
+            </Stack>
+            <Box sx={{ display: "flex", justifyContent: "center", mt: 1 }}>
+              <Button type="button" onClick={addEditItemRow} startIcon={<AddIcon />}>
+                {t("newItemButton")}
+              </Button>
+            </Box>
+            <Stack useFlexGap sx={{ rowGap: 1 }}>
+              {editingItems.map((item, index) => {
+                return (
+                  <Stack
+                    key={`edit-item-${item.rowKey || item._id || "empty"}`}
+                    direction="row"
+                    useFlexGap
+                    sx={{
+                      gap: 0.5,
+                      borderRadius: 1,
+                      ...(item.isNew && {
+                        "& .MuiOutlinedInput-root, & .new-item-quantity": {
+                          animation: `${newItemGlow} 2.5s ease-out`,
+                          "@media (prefers-reduced-motion: reduce)": { animation: "none" },
+                        },
+                      }),
+                    }}
+                  >
+                    <AppTextField
+                      value={item.description}
+                      onChange={(e) => onEditItemChange(index, e.target.value)}
+                      label={t("itemName")}
+                      inputHeight={compactInputHeight}
+                      InputLabelProps={{ shrink: true }}
+                      placeholder={t("sampleMilk")}
+                      fullWidth
+                    />
+                    {isMobile ? (
+                      <Box
+                        className="new-item-quantity"
+                        sx={{
+                          width: 104,
+                          height: compactInputHeight,
+                          minHeight: compactInputHeight,
+                          boxSizing: "border-box",
+                          bgcolor: "background.default",
+                          border: "1px solid",
+                          borderColor: "primary.light",
+                          borderRadius: (muiTheme) =>
+                            `${muiTheme.shape.borderRadius}px`,
+                          display: "flex",
+                          flexDirection: "row-reverse",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          px: 1,
+                        }}
+                      >
+                        <Typography
+                          dir="ltr"
+                          sx={{
+                            minWidth: 20,
+                            textAlign: "center",
+                            fontWeight: 600,
+                            color: "text.primary",
+                          }}
+                        >
+                          {Math.max(
+                            1,
+                            Math.min(100, Number(item.quantity || 1)),
+                          )}
+                        </Typography>
+                        <Stack
+                          spacing={0}
+                          sx={{
+                            height: "100%",
+                            justifyContent: "space-between",
+                          }}
+                        >
+                          <IconButton
+                            size="small"
+                            onClick={() => incrementEditItemQuantity(index)}
+                            aria-label="Increase quantity"
+                            tabIndex={-1}
+                            sx={{
+                              minWidth: 0,
+                              width: 16,
+                              height: 12,
+                              p: 0,
+                              borderRadius: 0.5,
+                            }}
+                          >
+                            <KeyboardArrowUpIcon sx={{ fontSize: 14 }} />
+                          </IconButton>
+                          <IconButton
+                            size="small"
+                            onClick={() => decrementEditItemQuantity(index)}
+                            aria-label="Decrease quantity"
+                            tabIndex={-1}
+                            sx={{
+                              minWidth: 0,
+                              width: 16,
+                              height: 12,
+                              p: 0,
+                              borderRadius: 0.5,
+                            }}
+                          >
+                            <KeyboardArrowDownIcon sx={{ fontSize: 14 }} />
+                          </IconButton>
+                        </Stack>
+                      </Box>
+                    ) : (
+                      <AppTextField
+                        type="number"
+                        dir="ltr"
+                        value={item.quantity}
+                        onChange={(e) =>
+                          onEditItemQuantityChange(index, e.target.value)
+                        }
+                        label={t("itemQuantity")}
+                        inputHeight={compactInputHeight}
+                        InputLabelProps={{ shrink: true }}
+                        inputProps={{
+                          min: 1,
+                          max: 100,
+                          inputMode: "numeric",
+                        }}
+                        sx={{ width: 100 }}
+                      />
+                    )}
+                    <IconButton
+                      aria-label="Delete item"
+                      color="error"
+                      onClick={() => removeEditItemRow(index)}
+                      disabled={isSavingEdit}
+                      sx={{ alignSelf: "center" }}
+                    >
+                      <DeleteOutlineIcon fontSize="small" />
+                    </IconButton>
+                  </Stack>
+                );
+              })}
+            </Stack>
+
+
+          </Stack>
+        </Box>
+              ) : null}
               onDelete={() => openDeleteConfirmation(list)}
               onToggleItem={toggleItem}
               expandedNoteEditorKey={expandedNoteEditorKey}
@@ -504,6 +711,7 @@ export default function ShoppingListsPage() {
         <Button
           variant="text"
           onClick={openCreateModal}
+          startIcon={<AddIcon />}
           sx={{
             borderRadius: 999,
             px: 2.5,
@@ -538,16 +746,17 @@ export default function ShoppingListsPage() {
                 type="button"
                 variant="outlined"
                 onClick={closeCreateModal}
+                startIcon={<CloseIcon />}
                 fullWidth
               >
                 {t("cancel")}
               </Button>
-              <Button type="submit" variant="contained" fullWidth>
+              <Button type="submit" variant="contained" startIcon={<AddIcon />} fullWidth>
                 {t("create")}
               </Button>
             </Stack>
             <Box sx={{ display: "flex", justifyContent: "center", mt: 1 }}>
-              <Button type="button" onClick={addItemRow}>
+              <Button type="button" onClick={addItemRow} startIcon={<AddIcon />}>
                 {t("newItemButton")}
               </Button>
             </Box>
@@ -562,10 +771,20 @@ export default function ShoppingListsPage() {
               {newListItems.map((itemValue, index) => {
                 return (
                   <Stack
-                    key={`new-item-${index}`}
+                    key={`new-item-${itemValue.rowKey || "initial"}`}
                     direction="row"
                     useFlexGap
-                    sx={{ gap: 2, mt: 0.5 }}
+                    sx={{
+                      gap: 2,
+                      mt: 0.5,
+                      borderRadius: 1,
+                      ...(itemValue.isNew && {
+                        "& .MuiOutlinedInput-root, & .new-item-quantity": {
+                          animation: `${newItemGlow} 2.5s ease-out`,
+                          "@media (prefers-reduced-motion: reduce)": { animation: "none" },
+                        },
+                      }),
+                    }}
                   >
                     <AppTextField
                       value={itemValue.description}
@@ -578,6 +797,7 @@ export default function ShoppingListsPage() {
                     />
                     {isMobile ? (
                       <Box
+                        className="new-item-quantity"
                         sx={{
                           width: 124,
                           height: compactInputHeight,
@@ -685,191 +905,6 @@ export default function ShoppingListsPage() {
         </Box>
       </GenericModal>
 
-      <GenericModal
-        open={isEditModalOpen}
-        onClose={closeEditModal}
-        headerContent={
-          <AppTextField
-            value={editingListTitle}
-            onChange={(e) => setEditingListTitle(e.target.value)}
-            label={t("title")}
-            inputHeight={compactInputHeight}
-            inputProps={{ form: "edit-shopping-list-form" }}
-            fullWidth
-          />
-        }
-        topHalf
-        equalEdgeSpacing
-      >
-        <Box component="form" id="edit-shopping-list-form" onSubmit={saveEditedList}>
-          <Stack spacing={1.5}>
-            <Stack
-              direction="row"
-              useFlexGap
-              spacing={1}
-              sx={{
-                gap: 1,
-                pb: 1,
-              }}
-            >
-              <Button
-                type="button"
-                variant="outlined"
-                onClick={closeEditModal}
-                disabled={isSavingEdit || !hasEditingChanges}
-                fullWidth
-              >
-                {t("cancel")}
-              </Button>
-              <Button
-                type="submit"
-                variant="contained"
-                disabled={isSavingEdit}
-                fullWidth
-              >
-                {isSavingEdit ? (
-                  <Stack direction="row" spacing={1} alignItems="center">
-                    <CircularProgress size={16} color="inherit" />
-                    <span>{t("loading")}</span>
-                  </Stack>
-                ) : (
-                  t("save")
-                )}
-              </Button>
-            </Stack>
-            <Box sx={{ display: "flex", justifyContent: "center", mt: 1 }}>
-              <Button type="button" onClick={addEditItemRow}>
-                {t("newItemButton")}
-              </Button>
-            </Box>
-            <Stack useFlexGap sx={{ rowGap: 1 }}>
-              {editingItems.map((item, index) => {
-                return (
-                  <Stack
-                    key={`edit-item-${item._id || index}`}
-                    direction="row"
-                    useFlexGap
-                    sx={{ gap: 0.5 }}
-                  >
-                    <AppTextField
-                      value={item.description}
-                      onChange={(e) => onEditItemChange(index, e.target.value)}
-                      label={t("itemName")}
-                      inputHeight={compactInputHeight}
-                      InputLabelProps={{ shrink: true }}
-                      placeholder={t("sampleMilk")}
-                      fullWidth
-                    />
-                    {isMobile ? (
-                      <Box
-                        sx={{
-                          width: 104,
-                          height: compactInputHeight,
-                          minHeight: compactInputHeight,
-                          boxSizing: "border-box",
-                          bgcolor: "background.default",
-                          border: "1px solid",
-                          borderColor: "primary.light",
-                          borderRadius: (muiTheme) =>
-                            `${muiTheme.shape.borderRadius}px`,
-                          display: "flex",
-                          flexDirection: "row-reverse",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          px: 1,
-                        }}
-                      >
-                        <Typography
-                          dir="ltr"
-                          sx={{
-                            minWidth: 20,
-                            textAlign: "center",
-                            fontWeight: 600,
-                            color: "text.primary",
-                          }}
-                        >
-                          {Math.max(
-                            1,
-                            Math.min(100, Number(item.quantity || 1)),
-                          )}
-                        </Typography>
-                        <Stack
-                          spacing={0}
-                          sx={{
-                            height: "100%",
-                            justifyContent: "space-between",
-                          }}
-                        >
-                          <IconButton
-                            size="small"
-                            onClick={() => incrementEditItemQuantity(index)}
-                            aria-label="Increase quantity"
-                            tabIndex={-1}
-                            sx={{
-                              minWidth: 0,
-                              width: 16,
-                              height: 12,
-                              p: 0,
-                              borderRadius: 0.5,
-                            }}
-                          >
-                            <KeyboardArrowUpIcon sx={{ fontSize: 14 }} />
-                          </IconButton>
-                          <IconButton
-                            size="small"
-                            onClick={() => decrementEditItemQuantity(index)}
-                            aria-label="Decrease quantity"
-                            tabIndex={-1}
-                            sx={{
-                              minWidth: 0,
-                              width: 16,
-                              height: 12,
-                              p: 0,
-                              borderRadius: 0.5,
-                            }}
-                          >
-                            <KeyboardArrowDownIcon sx={{ fontSize: 14 }} />
-                          </IconButton>
-                        </Stack>
-                      </Box>
-                    ) : (
-                      <AppTextField
-                        type="number"
-                        dir="ltr"
-                        value={item.quantity}
-                        onChange={(e) =>
-                          onEditItemQuantityChange(index, e.target.value)
-                        }
-                        label={t("itemQuantity")}
-                        inputHeight={compactInputHeight}
-                        InputLabelProps={{ shrink: true }}
-                        inputProps={{
-                          min: 1,
-                          max: 100,
-                          inputMode: "numeric",
-                        }}
-                        sx={{ width: 100 }}
-                      />
-                    )}
-                    <IconButton
-                      aria-label="Delete item"
-                      color="error"
-                      onClick={() => removeEditItemRow(index)}
-                      disabled={isSavingEdit}
-                      sx={{ alignSelf: "center" }}
-                    >
-                      <DeleteOutlineIcon fontSize="small" />
-                    </IconButton>
-                  </Stack>
-                );
-              })}
-            </Stack>
-
-
-          </Stack>
-        </Box>
-      </GenericModal>
-
       <AppSnackbar
         open={Boolean(errorMessage)}
         message={errorMessage}
@@ -891,13 +926,14 @@ export default function ShoppingListsPage() {
           </Typography>
         </DialogContent>
         <DialogActions>
-          <Button onClick={closeDeleteConfirmation} disabled={isDeletingList}>
+          <Button onClick={closeDeleteConfirmation} disabled={isDeletingList} startIcon={<CloseIcon />}>
             {t("cancel")}
           </Button>
           <Button
             color="error"
             variant="contained"
             onClick={confirmDeleteList}
+            startIcon={<DeleteOutlineIcon />}
             disabled={isDeletingList}
           >
             Delete
