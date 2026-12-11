@@ -129,7 +129,7 @@ function ProtectedRoutes() {
       >
         <Routes>
           <Route element={<DashboardSectionLayout />}>
-            <Route path="/" element={<Navigate to="/dashboard/list" replace />} />
+            <Route path="/" element={<Navigate to="/shopping-lists" replace />} />
             <Route path="/dashboard" element={<DashboardPage />}>
               <Route index element={<Navigate to="/dashboard/list" replace />} />
               <Route path="list" element={<DashboardListPage hideTotal />} />
