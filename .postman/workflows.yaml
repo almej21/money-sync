@@ -1,0 +1,4 @@
+workflows:
+  syncSpecToCollection:
+    - spec: ../postman/specs/max-workbook.yaml
+      collection: ../postman/collections/max-workbook

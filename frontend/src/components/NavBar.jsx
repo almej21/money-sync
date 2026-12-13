@@ -135,10 +135,8 @@ export default function NavBar() {
             ? "xs"
             : "unknown";
   const isRouteActive = (path) => {
-    if (path === "/") {
-      return (
-        location.pathname === "/" || location.pathname.startsWith("/dashboard/")
-      );
+    if (path === "/dashboard") {
+      return location.pathname === path || location.pathname.startsWith(`${path}/`);
     }
     return location.pathname.startsWith(path);
   };
@@ -269,10 +267,10 @@ export default function NavBar() {
                 <Tooltip title={t("dashboard")}>
                   <Button
                     component={Link}
-                    to="/"
+                    to="/dashboard/list"
                     color="inherit"
                     aria-label={t("dashboard")}
-                    sx={getNavButtonSx("/")}
+                    sx={getNavButtonSx("/dashboard")}
                   >
                     <FormatListBulletedIcon sx={navIconSx} />
                   </Button>
@@ -377,8 +375,8 @@ export default function NavBar() {
             <Tooltip title={t("dashboard")}>
               <Button
                 component={Link}
-                to="/"
-                sx={getNavButtonSx("/", true)}
+                to="/dashboard/list"
+                sx={getNavButtonSx("/dashboard", true)}
                 aria-label={t("dashboard")}
               >
                 <FormatListBulletedIcon sx={navIconSx} />

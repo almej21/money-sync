@@ -1,0 +1,77 @@
+openapi: 3.0.3
+info:
+  title: MAX workbook import API
+  version: 1.0.0
+  description: Import transaction rows parsed from a MAX workbook for an existing household connection.
+servers:
+  - url: https://example.invalid
+    description: Replace with your Money Sync backend URL.
+paths:
+  /api/bank/credentials/{connectionId}/max-workbook:
+    post:
+      operationId: importMaxWorkbook
+      summary: Import MAX workbook transactions
+      description: >-
+        Requires a household manager session. Identical-looking rows without a unique
+        MAX transaction ID are reported as ambiguous and skipped. A pending row
+        cannot downgrade an already posted expense. Existing user edits are retained.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: connectionId
+          required: true
+          schema:
+            type: string
+          description: ID of the household MAX connection.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [transactions]
+              properties:
+                transactions:
+                  type: array
+                  maxItems: 5000
+                  items:
+                    type: object
+                    required: [date, description, account_id, original_amount, original_currency, status]
+                    properties:
+                      date: {type: string, format: date}
+                      description: {type: string, maxLength: 256}
+                      account_id: {type: string, pattern: '^\d{4}$'}
+                      original_amount: {type: string, example: '12.00'}
+                      original_currency: {type: string, example: '₪'}
+                      charged_amount: {type: string, nullable: true}
+                      charged_currency: {type: string, nullable: true}
+                      charge_date: {type: string, format: date, nullable: true}
+                      category: {type: string, nullable: true}
+                      transaction_type: {type: string, nullable: true}
+                      notes: {type: string, nullable: true}
+                      status: {type: string, enum: [pending, posted]}
+      responses:
+        '200':
+          description: Import completed; ambiguous is the count of skipped rows.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [imported, updated, unchanged, ambiguous, total]
+                properties:
+                  imported: {type: integer}
+                  updated: {type: integer}
+                  unchanged: {type: integer}
+                  ambiguous: {type: integer}
+                  total: {type: integer}
+        '400': {description: Invalid transaction data.}
+        '401': {description: Missing or invalid session.}
+        '403': {description: User is not a household manager.}
+        '404': {description: MAX connection not found in the household.}
+        '409': {description: A bank synchronization is already running.}
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer

@@ -8,6 +8,7 @@ const expenseSchema = new mongoose.Schema(
       required: true,
     },
     source: { type: String, default: "manual" },
+    maxWorkbookKey: { type: String, default: "" },
     externalId: { type: String },
     sourceCompanyId: { type: String, default: "" },
     sourceConnectionKey: { type: String, default: "" },

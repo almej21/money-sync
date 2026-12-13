@@ -1,0 +1,5 @@
+$kind: collection
+description: Import transaction rows parsed from a MAX workbook for an existing household connection.
+variables:
+  baseUrl: https://example.invalid
+  bearerToken: ""

@@ -1,0 +1,27 @@
+$kind: http-request
+name: Import MAX workbook transactions
+url: '{{baseUrl}}/api/bank/credentials/:connectionId/max-workbook'
+method: POST
+headers:
+  - key: Content-Type
+    value: application/json
+pathVariables:
+  - key: connectionId
+    value: '{{connectionId}}'
+auth:
+  type: bearer
+  credentials:
+    token: '{{bearerToken}}'
+body:
+  type: json
+  content: |-
+    {"transactions":[{"date":"2026-12-01","description":"Example merchant","account_id":"1234","original_amount":"12.00","original_currency":"₪","charged_amount":null,"status":"pending"}]}
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Import succeeds', () => pm.response.to.have.status(200));
+      pm.test('Import reports counts', () => {
+        const body = pm.response.json();
+        ['imported', 'updated', 'unchanged', 'ambiguous', 'total'].forEach(key => pm.expect(body[key]).to.be.a('number'));
+      });

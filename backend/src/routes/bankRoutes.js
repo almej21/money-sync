@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { importMaxWorkbook } from "../controllers/maxWorkbookController.js";
 import { requireAuth } from "../middleware/auth.js";
 import {
   deleteBankCredentials,
@@ -25,6 +26,7 @@ router.patch(
   "/credentials/:connectionId/account-visibility",
   setBankConnectionAccountVisibility,
 );
+router.post("/credentials/:connectionId/max-workbook", importMaxWorkbook);
 router.post("/credentials/:connectionId/sync", triggerBankConnectionSync);
 router.get("/credentials/:connectionId/sync/:jobId", getManualBankSyncStatus);
 router.delete("/credentials/:connectionId", deleteBankCredentials);

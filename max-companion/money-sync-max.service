@@ -1,0 +1,16 @@
+[Unit]
+Description=Money Sync MAX companion
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/money-sync/max-companion
+EnvironmentFile=%h/.config/money-sync-max.env
+ExecStart=%h/money-sync/max-companion/.venv/bin/python %h/money-sync/max-companion/main.py
+Restart=on-failure
+RestartSec=30
+UMask=0077
+
+[Install]
+WantedBy=default.target
