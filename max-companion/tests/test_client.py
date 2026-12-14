@@ -53,7 +53,7 @@ class ClientTest(unittest.TestCase):
             book.save(path)
         settings = {'MAX_CDP_ENDPOINT':'http://127.0.0.1:9222','MONEY_SYNC_URL':f'http://127.0.0.1:{server.server_port}',
                     'MONEY_SYNC_EMAIL':'test@example.com','MONEY_SYNC_PASSWORD':'test-password','MAX_CONNECTION_ID':'0'*24}
-        with patch.object(main,'download_export',download):
+        with patch.object(main,'download_export',download), patch.object(main,'ensure_max_session',return_value=True):
             result = main.run_once(settings)
         self.assertEqual(result['imported'],1)
         self.assertEqual([x[0] for x in Handler.calls], ['/api/auth/login','/api/bank/credentials/'+'0'*24+'/max-workbook','/api/auth/logout'])

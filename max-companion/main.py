@@ -17,6 +17,7 @@ from urllib.request import HTTPCookieProcessor, Request, build_opener
 from zoneinfo import ZoneInfo
 
 from browser import download_export
+from startup_login import ensure_max_session
 from workbook import read_workbook
 
 BLOCK_SECONDS = 4 * 60 * 60
@@ -57,6 +58,8 @@ def json_request(opener, url, data, token=None):
 
 
 def run_once(settings):
+    if not ensure_max_session(settings['MAX_CDP_ENDPOINT']):
+        raise RuntimeError('MAX session is not ready; sign in or complete any challenge')
     with tempfile.TemporaryDirectory(prefix='max-export-') as directory:
         path = Path(directory) / 'transactions.xlsx'
         download_export(settings['MAX_CDP_ENDPOINT'], path)
