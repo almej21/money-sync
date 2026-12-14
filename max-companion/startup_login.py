@@ -27,8 +27,11 @@ def main():
                     if url.scheme != 'https':
                         continue
                     if url.path.startswith('/transaction-details/'):
-                        print('MAX transaction page already open')
-                        return
+                        controls = page.get_by_text('ייצא לאקסל', exact=False)
+                        if any(controls.nth(i).is_visible() for i in range(controls.count())):
+                            print('MAX transaction page is ready')
+                            return
+                        continue
                     if url.path.rstrip('/') != '/login':
                         continue
                     user, password = page.locator('#user-name'), page.locator('#password')
