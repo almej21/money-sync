@@ -969,11 +969,17 @@ export default function Connection({
   t,
 }) {
   const theme = useTheme();
-  const isRtl =
-    direction === "rtl" ||
-    theme.direction === "rtl" ||
-    (typeof document !== "undefined" &&
-      document?.documentElement?.dir === "rtl");
+  const connectionActionSx = {
+    border: "2px solid",
+    borderColor: theme.palette.primary.main,
+    color: theme.palette.primary.main,
+    borderRadius: 0.7,
+    "&:hover": {
+      bgcolor: theme.palette.primary.main,
+      borderColor: theme.palette.primary.main,
+      color: "common.white",
+    },
+  };
   const connectionId = String(connection?.id || "").trim();
   const sourceAccounts = Array.isArray(connection?.sourceAccounts)
     ? connection.sourceAccounts
@@ -991,7 +997,9 @@ export default function Connection({
         sx={{
           backgroundColor: theme.palette.secondary.main,
           display: "flex",
+          flexDirection: "column",
           alignItems: "stretch",
+          gap: 1.5,
           position: "relative",
           py: 2,
           pr: 2,
@@ -1001,6 +1009,44 @@ export default function Connection({
           },
         }}
       >
+        <Stack direction="row" useFlexGap flexWrap="wrap" justifyContent="flex-end" gap={1} sx={{ alignSelf: "flex-end" }}>
+          <Button
+            type="button"
+            variant="outlined"
+            size="small"
+            sx={connectionActionSx}
+            startIcon={<LockResetIcon />}
+            onClick={() => openChangePassword(connectionId)}
+            disabled={saving || loading || !canManageBankConnections}
+          >
+            {t("changeBankPassword")}
+          </Button>
+          {showSyncButton && (
+            <Button
+              type="button"
+              variant="outlined"
+              size="small"
+              sx={connectionActionSx}
+              startIcon={isSyncingThisConnection ? <CircularProgress size={16} color="inherit" /> : <SyncIcon />}
+              onClick={() => syncConnection(connectionId)}
+              disabled={saving || loading || !canManageBankConnections || Boolean(syncingConnectionId)}
+            >
+              {t("syncConnection")}
+            </Button>
+          )}
+          <Button
+            type="button"
+            variant="outlined"
+            color="error"
+            size="small"
+            sx={{ ...connectionActionSx, borderColor: "error.main", color: "error.main", "&:hover": { bgcolor: "error.main", borderColor: "error.main", color: "common.white" } }}
+            startIcon={<DeleteOutlineIcon />}
+            onClick={() => openRemoveConfirmation(connectionId)}
+            disabled={saving || loading || !canManageBankConnections}
+          >
+            {t("removeConnection")}
+          </Button>
+        </Stack>
         <Stack
           direction={{ xs: "row" }}
           justifyContent="space-between"
@@ -1105,198 +1151,6 @@ export default function Connection({
               </Stack>
             </Collapse>
           </Stack>
-        </Stack>
-        <Stack
-          direction="row"
-          spacing={1}
-          sx={{
-            position: "absolute",
-            top: 12,
-            insetInlineEnd: 12,
-            flexDirection: "row",
-            direction: "ltr",
-            alignItems: "center",
-          }}
-        >
-          {isRtl ? (
-            <>
-              <Button
-                type="button"
-                variant="outlined"
-                size="small"
-                onClick={() => openChangePassword(connectionId)}
-                disabled={saving || loading || !canManageBankConnections}
-                aria-label={t("changeBankPassword")}
-                sx={{
-                  minWidth: 0,
-                  width: 32,
-                  height: 32,
-                  p: 0,
-                  borderRadius: 0.7,
-                  borderColor: theme.palette.primary.main,
-                  border: "2px solid",
-                  color: theme.palette.primary.main,
-                  "&:hover": {
-                    bgcolor: theme.palette.primary.main,
-                    borderColor: theme.palette.primary.main,
-                    color: "common.white",
-                  },
-                }}
-              >
-                <LockResetIcon fontSize="small" />
-              </Button>
-              {showSyncButton && (
-                <Button
-                  type="button"
-                  variant="outlined"
-                  size="small"
-                  onClick={() => syncConnection(connectionId)}
-                  disabled={
-                    saving ||
-                    loading ||
-                    !canManageBankConnections ||
-                    Boolean(syncingConnectionId)
-                  }
-                  aria-label={t("syncConnection")}
-                  sx={{
-                    minWidth: 0,
-                    width: 32,
-                    height: 32,
-                    p: 0,
-                    borderRadius: 0.7,
-                    borderColor: theme.palette.primary.main,
-                    border: "2px solid",
-                    color: theme.palette.primary.main,
-                    "&:hover": {
-                      bgcolor: theme.palette.primary.main,
-                      borderColor: theme.palette.primary.main,
-                      color: "common.white",
-                    },
-                  }}
-                >
-                  {isSyncingThisConnection ? (
-                    <CircularProgress size={14} color="inherit" />
-                  ) : (
-                    <SyncIcon fontSize="small" />
-                  )}
-                </Button>
-              )}
-              <Button
-                type="button"
-                variant="outlined"
-                color="error"
-                size="small"
-                onClick={() => openRemoveConfirmation(connectionId)}
-                disabled={saving || loading || !canManageBankConnections}
-                sx={{
-                  minWidth: 0,
-                  width: 32,
-                  height: 32,
-                  p: 0,
-                  borderRadius: 0.7,
-                  borderColor: "error.main",
-                  border: "2px solid",
-                  color: "error.main",
-                  "&:hover": {
-                    bgcolor: "error.main",
-                    borderColor: "error.main",
-                    color: "common.white",
-                  },
-                }}
-              >
-                <DeleteOutlineIcon fontSize="small" />
-              </Button>
-            </>
-          ) : (
-            <>
-              <Button
-                type="button"
-                variant="outlined"
-                size="small"
-                onClick={() => openChangePassword(connectionId)}
-                disabled={saving || loading || !canManageBankConnections}
-                aria-label={t("changeBankPassword")}
-                sx={{
-                  minWidth: 0,
-                  width: 32,
-                  height: 32,
-                  p: 0,
-                  borderRadius: 0.7,
-                  borderColor: theme.palette.primary.main,
-                  border: "2px solid",
-                  color: theme.palette.primary.main,
-                  "&:hover": {
-                    bgcolor: theme.palette.primary.main,
-                    borderColor: theme.palette.primary.main,
-                    color: "common.white",
-                  },
-                }}
-              >
-                <LockResetIcon fontSize="small" />
-              </Button>
-              <Button
-                type="button"
-                variant="outlined"
-                color="error"
-                size="small"
-                onClick={() => openRemoveConfirmation(connectionId)}
-                disabled={saving || loading || !canManageBankConnections}
-                sx={{
-                  minWidth: 0,
-                  width: 32,
-                  height: 32,
-                  p: 0,
-                  borderRadius: 0.7,
-                  borderColor: "error.main",
-                  border: "2px solid",
-                  color: "error.main",
-                  "&:hover": {
-                    bgcolor: "error.main",
-                    borderColor: "error.main",
-                    color: "common.white",
-                  },
-                }}
-              >
-                <DeleteOutlineIcon fontSize="small" />
-              </Button>
-              {showSyncButton && (
-                <Button
-                  type="button"
-                  variant="outlined"
-                  size="small"
-                  onClick={() => syncConnection(connectionId)}
-                  disabled={
-                    saving ||
-                    loading ||
-                    !canManageBankConnections ||
-                    Boolean(syncingConnectionId)
-                  }
-                  aria-label={t("syncConnection")}
-                  sx={{
-                    minWidth: 0,
-                    width: 32,
-                    height: 32,
-                    p: 0,
-                    borderRadius: 0.7,
-                    borderColor: theme.palette.primary.main,
-                    border: "2px solid",
-                    color: theme.palette.primary.main,
-                    "&:hover": {
-                      bgcolor: theme.palette.primary.main,
-                      borderColor: theme.palette.primary.main,
-                      color: "common.white",
-                    },
-                  }}
-                >
-                  {isSyncingThisConnection ? (
-                    <CircularProgress size={14} color="inherit" />
-                  ) : (
-                    <SyncIcon fontSize="small" />
-                  )}
-                </Button>
-              )}
-            </>
-          )}
         </Stack>
       </CardContent>
     </Card>

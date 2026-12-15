@@ -992,6 +992,16 @@ export async function triggerBankConnectionSync(req, res) {
     });
   }
 
+  if (syncResult?.reason === "all_connections_failed") {
+    const failure = syncResult.connections?.find(
+      (item) => item.connectionKey === connectionId && item.status === "error",
+    );
+    return res.status(502).json({
+      message: failure?.error || "Bank sync failed",
+      reason: syncResult.reason,
+    });
+  }
+
   const refreshedHousehold = await Household.findById(req.user.householdId).select(
     "bankConnections._id bankConnections.lastBankFetchAt",
   );

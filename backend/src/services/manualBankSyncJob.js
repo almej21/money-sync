@@ -47,7 +47,7 @@ export async function runManualBankSyncJob({ jobId, householdId, userId, connect
     const result = state?.lastResult;
     const failure = state?.lastError || (state?.running ? "Bank sync did not finish in time" : "") ||
       (result?.skipped ? "Bank sync is already running. Please try again shortly." : "") ||
-      (!result?.successfulConnectionKeys?.includes(connectionId) ? (result?.connections?.[0]?.reason || "Bank sync failed") : "");
+      (!result?.successfulConnectionKeys?.includes(connectionId) ? (result?.connections?.find((item) => item.connectionKey === connectionId)?.error || "Bank sync failed") : "");
     await Household.updateOne({ _id: householdId, "manualBankSync.jobId": jobId }, { $set: { "manualBankSync.status": failure ? "failed" : "completed", "manualBankSync.error": failure || "" } });
   } catch (error) {
     console.error("Manual bank sync job failed", error);

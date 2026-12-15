@@ -8,6 +8,10 @@ export function configureMaxIdChallenge(scraper, nationalID) {
     const options = getLoginOptions(credentials);
     const preAction = options.preAction;
     const postAction = options.postAction;
+    // Newer MAX scrapers use an API login and do not expose the form hook.
+    if (typeof preAction !== "function" || typeof postAction !== "function") {
+      return options;
+    }
     let idSubmitted = false;
 
     async function fillId(page) {
