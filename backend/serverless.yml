@@ -55,8 +55,6 @@ functions:
     timeout: ${env:BANK_DAILY_SYNC_FUNCTION_TIMEOUT_SECONDS, 900}
     events:
       - schedule:
-          method: scheduler
-          rate: cron(0 3 * * ? *)
-          timezone: Asia/Jerusalem
+          rate: cron(0 1 * * ? *)
 
 plugins: []

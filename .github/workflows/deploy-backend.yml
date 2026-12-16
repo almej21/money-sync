@@ -43,7 +43,7 @@ jobs:
           test -d node_modules/dotenv
           test -d node_modules/express
 
-      - name: Recover stack if it is in a non-updatable state
+      - name: Check CloudFormation stack state
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
@@ -83,34 +83,9 @@ jobs:
           fi
 
           case "$STACK_STATUS" in
-            DELETE_FAILED|ROLLBACK_COMPLETE|ROLLBACK_FAILED|UPDATE_ROLLBACK_FAILED|UPDATE_ROLLBACK_COMPLETE)
-              echo "Stack is not updatable. Deleting stack before deploy..."
-              aws cloudformation delete-stack --stack-name "$STACK_NAME"
-
-              if aws cloudformation wait stack-delete-complete --stack-name "$STACK_NAME"; then
-                echo "Stack deleted successfully."
-              else
-                REMAINING_STATUS="$(
-                  aws cloudformation describe-stacks \
-                    --stack-name "$STACK_NAME" \
-                    --query "Stacks[0].StackStatus" \
-                    --output text 2>/dev/null || true
-                )"
-
-                if [ "$REMAINING_STATUS" = "DELETE_FAILED" ]; then
-                  echo "Delete failed. Retrying with FORCE_DELETE_STACK..."
-                  aws cloudformation delete-stack \
-                    --stack-name "$STACK_NAME" \
-                    --deletion-mode FORCE_DELETE_STACK
-                  aws cloudformation wait stack-delete-complete --stack-name "$STACK_NAME"
-                  echo "Stack force-deleted successfully."
-                elif [ -n "$REMAINING_STATUS" ]; then
-                  echo "Stack still exists after delete attempt: $REMAINING_STATUS"
-                  exit 1
-                else
-                  echo "Stack not found after delete wait; continuing."
-                fi
-              fi
+            DELETE_FAILED|ROLLBACK_COMPLETE|ROLLBACK_FAILED|UPDATE_ROLLBACK_FAILED)
+              echo "Stack is not updatable (${STACK_STATUS}). Resolve the CloudFormation failure before deploying."
+              exit 1
               ;;
             "")
               echo "Stack does not exist yet. Continuing."
