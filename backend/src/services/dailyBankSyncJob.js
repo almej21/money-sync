@@ -32,14 +32,46 @@ export async function runDailyBankSyncJob() {
   const cutoff = new Date(Date.now() - activeWindowHours * 60 * 60 * 1000);
   const startedAt = new Date();
 
-  const activeHouseholds = await Household.find({
-    lastActiveAt: { $gte: cutoff },
+  const activeFilter = { lastActiveAt: { $gte: cutoff } };
+  const connectionFilter = {
     bankConnections: {
-      $elemMatch: {
-        companyId: { $exists: true, $nin: ["", null] },
-      },
+      $elemMatch: { companyId: { $exists: true, $nin: ["", null] } },
     },
-  })
+  };
+  const eligibilityFilter = { ...activeFilter, ...connectionFilter };
+
+  // Diagnostics should never prevent the actual sync if this query fails.
+  try {
+    const [counts] = await Household.aggregate([
+      {
+        $facet: {
+          total: [{ $count: "count" }],
+          active: [{ $match: activeFilter }, { $count: "count" }],
+          connected: [{ $match: connectionFilter }, { $count: "count" }],
+          eligible: [{ $match: eligibilityFilter }, { $count: "count" }],
+        },
+      },
+    ]);
+    const total = counts?.total?.[0]?.count || 0;
+    const active = counts?.active?.[0]?.count || 0;
+    const connected = counts?.connected?.[0]?.count || 0;
+    const eligible = counts?.eligible?.[0]?.count || 0;
+    console.log(
+      `[DAILY BANK SYNC] eligibility=${JSON.stringify({
+        cutoff: toIso(cutoff),
+        activeWindowHours,
+        totalHouseholds: total,
+        eligibleHouseholds: eligible,
+        activeWithoutConnection: active - eligible,
+        inactiveWithConnection: connected - eligible,
+        inactiveWithoutConnection: total - active - connected + eligible,
+      })}`,
+    );
+  } catch (error) {
+    console.warn(`[DAILY BANK SYNC] eligibility_diagnostics_failed error=${error?.message || "Unknown error"}`);
+  }
+
+  const activeHouseholds = await Household.find(eligibilityFilter)
     .select("_id lastActiveAt")
     .sort({ _id: 1 })
     .lean();
