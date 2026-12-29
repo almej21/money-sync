@@ -60,7 +60,7 @@ export default function LiquidGlassContainer({
         tintOpacity: 0.02,
         refractionStrength: 15,
         bezelWidth: 10,
-        thickness: 2,
+        thickness: 3,
         ior: 1.5,
         edgeHighlight: 10,
         specularStrength: 0,
@@ -83,6 +83,8 @@ export default function LiquidGlassContainer({
           overflow: "hidden",
           border: "none !important",
           borderRadius: "16px",
+          boxShadow:
+            "0 1px 1px rgba(255, 255, 255, 0.4), 0 20px 45px rgba(0, 0, 0, 0.35)",
           "&::after": {
             content: '""',
             position: "absolute",
@@ -90,9 +92,13 @@ export default function LiquidGlassContainer({
             zIndex: 20,
             pointerEvents: "none",
             borderRadius: "inherit",
-            boxSizing: "border-box",
-            border: "1px solid rgba(255, 255, 255, 0.65)",
-            boxShadow: "inset 0 0 4px rgba(255, 255, 255, 0.3)",
+            padding: "1px",
+            background:
+              "linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.1) 30%, rgba(255, 255, 255, 0.05) 60%, rgba(255, 255, 255, 0.7))",
+            WebkitMask:
+              "linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)",
+            WebkitMaskComposite: "xor",
+            maskComposite: "exclude",
           },
         },
         cardSx,
